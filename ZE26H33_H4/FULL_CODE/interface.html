@@ -1,0 +1,173 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedLens | Medication review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f5;color:#142f39;font:15px/1.5 "Segoe UI",Arial,sans-serif}header{background:#103440;color:white}nav,main{max-width:1220px;margin:auto;padding:20px 4%}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav strong{display:flex;align-items:center;font-size:22px;letter-spacing:-.7px;gap:11px}nav span,small,.tag{font-size:11px;letter-spacing:1.2px;font-weight:700;text-transform:uppercase}nav span{color:#9de4d3}h1{font-size:clamp(27px,4vw,39px);letter-spacing:-1.5px;margin:8px 0 0}h2{margin:0;font-size:20px;letter-spacing:-.4px}h3{font-size:18px;line-height:1.3;margin:12px 0 6px;overflow-wrap:anywhere}p{margin:4px 0 12px}small,.muted,label{color:#526e76}.grid{display:grid;grid-template-columns:38% 1fr;align-items:start;gap:22px;margin:22px 0}article,section{background:white;border:1px solid #dbe4e5;border-radius:15px;padding:21px;min-width:0}article{margin-top:13px;border-left:4px solid var(--tone)}select,textarea,input,button{font:inherit;color:inherit;border-radius:8px;padding:10px;border:1px solid #bccfd1;background:white;max-width:100%}select,button{cursor:pointer}button{background:#006c61;color:white;font-weight:600;border:0;padding:11px 16px}button:hover{background:#004e45}label{display:block;font-size:13px;font-weight:600;margin:13px 0 4px}input,textarea,form select{width:100%;font-size:14px}textarea{resize:vertical}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tag{color:var(--tone);background:var(--bg);padding:4px 9px;border-radius:6px}.major,.contraindicated{--tone:#aa3035;--bg:#ffeded}.moderate{--tone:#8b5400;--bg:#fff1cf}.minor{--tone:#326689;--bg:#e4f2fb}.info{background:#def1ed;color:#164f4d;border-radius:9px;padding:12px 15px;font-size:14px;margin-top:14px}.item{border-top:1px solid #e0e9ea;padding:12px 0;overflow-wrap:anywhere}.item b{display:block;color:#006c61}.meta{font-size:13px;color:#536970;margin-top:8px}.action{padding:10px 12px;background:#f2f6f6;border-radius:8px;margin-top:12px}summary{cursor:pointer;font-weight:600;color:#006c61}details{margin-top:14px}form button{width:100%;margin-top:15px}#reset{color:#006c61;background:transparent;padding:5px}.hidden{display:none}#result{min-width:0}footer{font-size:13px;color:#526e76;margin-bottom:20px}@media(max-width:790px){.grid{grid-template-columns:1fr}section,article{padding:16px}nav{gap:6px}}@media print{button,form{display:none}.grid{display:block}article{break-inside:avoid}}
+/* ---- additions: patient details, risk levels, tables, flowchart ---- */
+.critical{--tone:#7d1a20;--bg:#fbe1e3}.high{--tone:#aa3035;--bg:#ffeded}.low{--tone:#326689;--bg:#e4f2fb}.none{--tone:#526e76;--bg:#eef3f3}
+.stack{display:grid;gap:22px;margin:22px 0}#patientBox{margin-top:22px}.search{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.search input{flex:1 1 260px;width:auto}
+.ghost{color:#006c61;background:transparent;border:1px solid #bccfd1}.ghost:hover{background:#eef5f4}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 18px;margin-top:14px}.facts div{border-top:1px solid #e0e9ea;padding-top:8px;overflow-wrap:anywhere}.facts dt{font-size:11px;letter-spacing:1.1px;font-weight:700;text-transform:uppercase;color:#526e76}.facts dd{margin:2px 0 0}.wide{grid-column:1/-1}.na{color:#8a9da2;font-style:italic}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}th,td{text-align:left;padding:8px 10px;border-top:1px solid #e0e9ea;vertical-align:top}th{font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:#526e76;border-top:0}.scroll{overflow-x:auto}
+.badge{display:inline-block;color:var(--tone);background:var(--bg);border:1px solid var(--tone);border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:1px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.legend .tag{border:1px solid var(--tone)}
+#flow{width:100%;min-width:900px;display:block}#flow .n{cursor:pointer}#flow .n rect{fill:var(--bg);stroke:var(--tone);stroke-width:1.4}#flow .n.sel rect{stroke-width:3}#flow text{font:12px "Segoe UI",Arial,sans-serif;fill:#142f39;pointer-events:none}#flow .sub{fill:#526e76;font-size:10.5px}#flow .col{font:700 10.5px "Segoe UI",Arial;letter-spacing:1.1px;fill:#526e76}#flow path{fill:none;stroke:#9fb6ba;stroke-width:1.6}#flow path.hot{stroke:#006c61;stroke-width:2.6}#flow .dim{opacity:.18}#flow .n:focus{outline:none}#flow .n:focus rect{stroke-width:3}
+#flowInfo{margin-top:12px}
+.warn{background:#fff1cf;color:#6b4100;border-radius:9px;padding:12px 15px;font-size:14px;margin-top:14px}
+</style>
+<header><nav><strong><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#75dfc4" stroke-width="3.2" stroke-linecap="round"><circle cx="15" cy="15" r="12"/><path d="M24 24L33 33M15 10v10M10 15h10"/></svg>MedLens</strong><span>Zenith ’26 &nbsp; / &nbsp; HC-04 &nbsp; · &nbsp; Synthetic cases only</span></nav></header>
+<main><div class="row"><div><h1>Medication review</h1><p class="muted" id="mode"></p></div><select id="cases" aria-label="Sample case"></select></div>
+<div class="info"><b>For demonstration only.</b> A clinician makes the final decision. Escalate serious alerts and uncertain matches to the prescriber or pharmacist before acting. Never enter real patient data.</div>
+
+<section id="patientBox"><div class="row"><h2>1 · Patient details</h2><small id="dbStatus"></small></div>
+<div class="search"><input id="pidSearch" list="pidList" placeholder="Search patient ID, e.g. H4P-00GT" autocomplete="off" aria-label="Patient ID"><datalist id="pidList"></datalist><button id="loadPatient" type="button">Load patient</button><button id="unloadPatient" type="button" class="ghost">Deselect patient</button></div>
+<div id="patientCard"><p class="muted">No database patient selected. Search by patient ID, or pick a sample case at the top right.</p></div></section>
+
+<div class="grid"><section><div class="row"><h2>2 · Medication input</h2><button id="reset" type="button" title="Clears the medication list and results only">Clear</button></div>
+<form id="form">
+<label for="medication_list">Medication list · one entry per line</label><textarea id="medication_list" rows="4" required></textarea>
+<div class="pair"><div><label for="egfr_ml_min_1_73m2">eGFR</label><input type="number" step="any" min="0" max="300" id="egfr_ml_min_1_73m2" placeholder="Unknown"></div><div><label for="pregnant">Pregnancy</label><select id="pregnant"><option value="NA">Unknown / N/A</option><option value="N">No</option><option value="Y">Yes</option></select></div></div>
+<label for="diagnoses">Diagnoses</label><input id="diagnoses" placeholder="Separate with semicolons"><label for="allergies">Allergies</label><input id="allergies" placeholder="Unknown">
+<button id="run">Review medications</button></form>
+<div id="mapping"></div></section><div id="result" aria-live="polite"></div></div>
+
+<div class="stack" id="extra">
+<section><h2>3 · Medication chemical composition</h2><p class="muted">Active ingredients identified from each written entry. The exercise data lists active ingredients only; excipients and inactive compounds are not available.</p><div class="scroll" id="composition"></div></section>
+<section><div class="row"><h2>4 · Patient-specific risk assessment</h2><span id="overall"></span></div><div id="patientRisk"></div></section>
+<section><h2>5 · Interactive chemical composition risk flowchart</h2><p class="muted">Medication → ingredients → patient profile → risk factors → risk level → recommendation. Select any box to trace its connections; select empty space to reset.</p>
+<div class="legend"><span class="tag critical">Critical</span><span class="tag high">High</span><span class="tag moderate">Moderate</span><span class="tag low">Low</span><span class="tag none">No finding</span></div>
+<div class="scroll"><svg id="flow" role="img" aria-label="Composition to risk flowchart"></svg></div><div id="flowInfo" class="info">Select an ingredient to see why it was flagged.</div></section>
+<section><h2>6 · Final safety summary</h2><div id="summary"></div></section>
+</div>
+<footer>H4 exercise tables only · Confidence reflects name matching, not clinical probability. Missing records, unrecognized abbreviations and incomplete rules can hide issues. No treatment decisions should be based on this demo.</footer></main>
+<script>
+const offline=false, samples=/*CASES*/[], db=/*DBINFO*/{}, $=id=>document.getElementById(id);
+const escapeText=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const fields=Object.keys(samples[0].patient).slice(1);
+const extras=['age','sex','weight_kg','prescriber_count'];
+const types={interaction:'Drug interaction',duplicate_therapy:'Duplicate therapy',renal_dose:'Kidney function',contraindication:'Contraindication'};
+const RISK={contraindicated:'critical',major:'high',moderate:'moderate',minor:'low'};
+let patient=null;   // the selected database record; kept by Clear, replaced only by Load / Deselect / sample case
+function setMode(){$('mode').textContent=offline?'Offline preview · Explore six worked examples':patient?'Database patient '+patient.patient_id+' · form values are used for the review':'Review a sample or enter a synthetic case'}
+samples.forEach((s,i)=>$('cases').add(new Option('0'+(i+1)+'   /   '+s.patient.patient_id,i)));
+if(offline){for(const id of fields)$(id).disabled=true;$('run').hidden=true;$('reset').hidden=true;for(const id of ['pidSearch','loadPatient','unloadPatient'])$(id).hidden=true}
+$('dbStatus').textContent=offline?'Database search needs the local app':db.error?'Database problem: '+db.error:(db.count||0)+' patients in database';
+const pct=x=>Math.round(x*100)+'%';
+const val=v=>v===undefined||v===null||String(v).trim()===''?'<span class="na">Not recorded in database</span>':escapeText(v);
+
+/* ---------- 1 · patient details ---------- */
+function renderPatient(){
+ if(!patient){$('patientCard').innerHTML='<p class="muted">No database patient selected. Search by patient ID, or pick a sample case at the top right.</p>';return}
+ const r=patient, preg={Y:'Yes',N:'No',NA:'Not applicable / unknown'}[r.pregnant]||r.pregnant;
+ const meds=(r.medication_list||'').split(/[;\n]/).map(s=>s.trim()).filter(Boolean);
+ $('patientCard').innerHTML='<dl class="facts">'+[
+  ['Patient ID',val(r.patient_id)],['Patient name','<span class="na">Not recorded in database</span>'],['Age',val(r.age)],['Sex',val(r.sex)],
+  ['Weight (kg)',val(r.weight_kg)],['eGFR (mL/min/1.73m²)',val(r.egfr_ml_min_1_73m2)],['Pregnancy',val(preg)],['Prescribers',val(r.prescriber_count)],
+  ['Known allergies',val(r.allergies)],['Existing conditions / history',val(r.diagnoses)],
+  ['Current medications ('+meds.length+')',meds.length?meds.map(escapeText).join('<br>'):val('')],
+  ['Record source',escapeText(r.split==='train'?'patients_train.csv':'patients_test.csv')]
+ ].map(([k,v],i)=>'<div'+(i>=8?' class="wide"':'')+'><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+
+ '<div class="info">Values are shown exactly as stored. The database has no names or separate history field; diagnoses are the recorded history. Edits in the form below are used for the review but are not saved.</div>';
+}
+let searchTimer;
+$('pidSearch').oninput=()=>{clearTimeout(searchTimer);const q=$('pidSearch').value.trim();if(q.length<2)return;
+ searchTimer=setTimeout(async()=>{try{const r=await fetch('/patients?q='+encodeURIComponent(q));const list=await r.json();
+  $('pidList').innerHTML=list.map(x=>'<option value="'+escapeText(x.patient_id)+'">'+escapeText((x.age||'?')+' y · '+(x.sex||'?'))+'</option>').join('')}catch{}},200)};
+async function loadPatient(){
+ const id=$('pidSearch').value.trim();if(!id)return;
+ try{const r=await fetch('/patient?id='+encodeURIComponent(id));const rec=await r.json();
+  if(!r.ok){$('patientCard').innerHTML='<div class="warn">'+escapeText(rec.error||'Patient not found')+': '+escapeText(id)+'</div>';return}
+  patient=rec;renderPatient();setMode();
+  $('medication_list').value=(rec.medication_list||'').split(/;|\n/).map(s=>s.trim()).filter(Boolean).join('\n');
+  $('egfr_ml_min_1_73m2').value=rec.egfr_ml_min_1_73m2||'';
+  $('pregnant').value=['Y','N','NA'].includes(rec.pregnant)?rec.pregnant:'NA';
+  $('diagnoses').value=rec.diagnoses||'';$('allergies').value=rec.allergies||'';
+  runReview();
+ }catch{$('patientCard').innerHTML='<div class="warn">Could not reach the patient database. Confirm the local app is running.</div>'}
+}
+$('loadPatient').onclick=loadPatient;
+$('pidSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();loadPatient()}};
+$('unloadPatient').onclick=()=>{patient=null;$('pidSearch').value='';renderPatient();setMode()};
+
+/* ---------- findings (existing panel, now with explanations) ---------- */
+function show(report){
+ const {patient:p,alerts,entries}=report, ins=report.insights||{};
+ const serious=alerts.filter(a=>['major','contraindicated'].includes(a.severity)).length;
+ $('mapping').innerHTML='<h3>Ingredient matches</h3>'+entries.map((e,i)=>'<div class="item">'+(i+1)+'. '+escapeText(e.text)+'<b>'+escapeText(e.generic.replaceAll(';',' + ')||e.method)+'</b><div class="meta">'+e.method+' · '+pct(e.confidence)+(e.stopped?' · Excluded from checks':e.old?' · Verify current use':e.method==='Approximate'||!e.confidence?' · Verify manually':'')+'</div></div>').join('');
+ let gaps=[];
+ if(!p.egfr_ml_min_1_73m2)gaps.push('Kidney checks skipped because eGFR is missing.');
+ if(!p.allergies)gaps.push('Allergy history missing.');
+ if(!p.diagnoses)gaps.push('Diagnoses missing.');
+ if(p.pregnant==='NA')gaps.push('Pregnancy checks skipped.');
+ if(entries.some(e=>e.old||!e.confidence||e.method==='Approximate'))gaps.push('Verify uncertain entries and current use.');
+ const f=ins.findings||[];
+ $('result').innerHTML='<div class="row"><h2>Risk analysis dashboard · '+alerts.length+'</h2><small>'+serious+' serious</small></div>'+(gaps.length?'<div class="info">'+gaps.join(' ')+'</div>':'')+
+ (alerts.length?alerts.map((a,i)=>'<article class="'+a.severity+'"><div class="row"><span class="tag">'+a.severity+(RISK[a.severity]?' · '+RISK[a.severity]+' risk':'')+'</span><small>'+types[a.issue_type]+'</small></div><h3>'+escapeText(a.drugs_involved.replaceAll(';',' + '))+'</h3>'+
+   '<div class="meta"><b>What was detected:</b> '+escapeText(types[a.issue_type]+' involving '+a.drugs_involved.replaceAll(';',' + '))+'<br><b>Why it matters:</b> '+escapeText(a.evidence)+(f[i]?'<br><b>Patient factor:</b> '+escapeText(f[i].factor+' — '+f[i].factor_detail)+'<br><b>Data source:</b> '+escapeText(f[i].source):'')+'</div>'+
+   '<div class="action"><b>For prescriber review</b><br>'+escapeText(a.suggested_action)+'</div><div class="meta">Match confidence '+pct(a.confidence)+' · Limited to supplied text and simplified rules. Confirm with a clinician.</div><details><summary>Source entries</summary>'+a.lines.map(i=>escapeText(entries[i].text)).join('<br>')+'</details></article>').join(''):'<article>No issue found in the information reviewed. Verify completeness with a clinician.</article>');
+ renderExtra(report);
+}
+
+/* ---------- 3, 4, 6, 7 ---------- */
+function renderExtra(report){
+ const ins=report.insights||{}, alerts=report.alerts;
+ const ing=ins.ingredients||[];
+ $('composition').innerHTML=ing.length?'<table><tr><th>Ingredient</th><th>Class</th><th>From entry</th><th>Pregnancy cat.</th><th>Renal rule</th><th>Risk</th></tr>'+ing.map(x=>'<tr><td><b>'+escapeText(x.generic)+'</b></td><td>'+escapeText(x.drug_class)+'</td><td>'+x.entries.map(escapeText).join('<br>')+'</td><td>'+escapeText(x.pregnancy==='N'?'not classified':x.pregnancy)+'</td><td>'+(x.renal==='Y'?'Yes':'No')+'</td><td><span class="tag '+x.risk+'">'+x.risk+'</span></td></tr>').join('')+'</table>':'<p class="muted">No active ingredients identified.</p>';
+ const ov=ins.overall||'none found';
+ $('overall').innerHTML='<span class="badge '+(RISK[ov]?ov:['critical','high','moderate','low'].includes(ov)?ov:'none')+'">Overall: '+escapeText(ov)+'</span>';
+ const fac=Object.values(ins.factors||{});
+ $('patientRisk').innerHTML='<table><tr><th>Patient factor</th><th>Detail</th><th>Linked findings</th></tr>'+fac.map(x=>'<tr><td><b>'+escapeText(x.label)+'</b></td><td>'+escapeText(x.detail)+'</td><td>'+(x.alerts.length?x.alerts.map(i=>'<span class="tag '+RISK[alerts[i].severity]+'">'+escapeText(alerts[i].drugs_involved.replaceAll(';',' + '))+'</span>').join(' '):'<span class="na">none</span>')+'</td></tr>').join('')+'</table>'+
+  ((ins.allergy_name_matches||[]).length?'<div class="warn"><b>Allergy name cross-check (not an exercise-table rule):</b> '+ins.allergy_name_matches.map(m=>escapeText(m.drug+' is named in the allergy history ("'+m.phrase+'")')).join('; ')+'. Confirm with the patient and prescriber.</div>':'')+
+  ((ins.notes||[]).length?'<div class="info">'+ins.notes.map(escapeText).join('<br>')+'</div>':'');
+ $('summary').innerHTML='<p>'+escapeText(ins.summary||'')+'</p>'+(patient?'<div class="meta">Patient: '+escapeText(patient.patient_id)+' · Medicines reviewed: '+report.entries.length+'</div>':'');
+ drawFlow(report);
+}
+
+/* ---------- 5 · flowchart ---------- */
+const COLS=['MEDICATION','INGREDIENT','PATIENT PROFILE','RISK FACTOR','RISK LEVEL','RECOMMENDATION'];
+const short=(s,n)=>{s=String(s);return s.length>n?s.slice(0,n-1)+'…':s};
+function drawFlow(report){
+ const g=(report.insights||{}).graph||{nodes:[],edges:[]}, svg=$('flow'), W=1180, cw=W/6, bw=cw-26, bh=42, gap=12, top=34;
+ const byCol=COLS.map((_,c)=>g.nodes.filter(n=>n.col===c));
+ const H=top+Math.max(1,...byCol.map(c=>c.length))*(bh+gap)+10, pos={};
+ byCol.forEach((list,c)=>list.forEach((n,i)=>pos[n.id]={x:c*cw+8,y:top+i*(bh+gap)}));
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);
+ let out=COLS.map((t,c)=>'<text class="col" x="'+(c*cw+8)+'" y="18">'+t+'</text>').join('');
+ out+=g.edges.filter(e=>pos[e.a]&&pos[e.b]).map((e,i)=>{const a=pos[e.a],b=pos[e.b],x1=a.x+bw,y1=a.y+bh/2,x2=b.x,y2=b.y+bh/2,m=(x1+x2)/2;
+  return '<path data-al="'+e.alerts.join(',')+'" data-a="'+e.a+'" data-b="'+e.b+'" d="M'+x1+' '+y1+'C'+m+' '+y1+' '+m+' '+y2+' '+x2+' '+y2+'"/>'}).join('');
+ out+=g.nodes.map(n=>{const p=pos[n.id];return '<g class="n '+n.risk+'" tabindex="0" data-id="'+escapeText(n.id)+'" data-al="'+n.alerts.join(',')+'" transform="translate('+p.x+' '+p.y+')"><title>'+escapeText(n.label+(n.sub?' — '+n.sub:''))+'</title><rect width="'+bw+'" height="'+bh+'" rx="8"/><text x="8" y="17">'+escapeText(short(n.label,27))+'</text><text class="sub" x="8" y="33">'+escapeText(short(n.sub||(n.alerts.length?n.alerts.length+' finding(s)':'no finding'),31))+'</text></g>'}).join('');
+ if(!g.nodes.length)out+='<text x="8" y="60">No medicines to chart.</text>';
+ svg.innerHTML=out;$('flowInfo').textContent='Select an ingredient to see why it was flagged.';
+ svg.onclick=e=>{const n=e.target.closest('.n');n?pick(n,report):reset()};
+ svg.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const n=e.target.closest('.n');if(n){e.preventDefault();pick(n,report)}}};
+}
+function reset(){const s=$('flow');s.querySelectorAll('.dim,.hot,.sel').forEach(x=>x.classList.remove('dim','hot','sel'));$('flowInfo').textContent='Select an ingredient to see why it was flagged.'}
+function pick(n,report){
+ reset();const id=n.dataset.id, set=new Set(n.dataset.al?n.dataset.al.split(',').map(Number):[]), svg=$('flow');
+ const node=(report.insights.graph.nodes).find(x=>x.id===id);
+ svg.querySelectorAll('.n').forEach(m=>{const al=m.dataset.al?m.dataset.al.split(',').map(Number):[];if(m!==n&&!al.some(a=>set.has(a))&&!(set.size===0&&svg.querySelector('path[data-a="'+m.dataset.id+'"][data-b="'+id+'"],path[data-b="'+m.dataset.id+'"][data-a="'+id+'"]')))m.classList.add('dim')});
+ svg.querySelectorAll('path').forEach(p=>{const al=p.dataset.al?p.dataset.al.split(',').map(Number):[];(al.some(a=>set.has(a))||(set.size===0&&(p.dataset.a===id||p.dataset.b===id)))?p.classList.add('hot'):p.classList.add('dim')});
+ n.classList.add('sel');
+ const A=report.alerts, f=report.insights.findings;
+ $('flowInfo').innerHTML='<b>'+escapeText(node.label)+'</b>'+(node.sub?' · '+escapeText(node.sub):'')+(set.size?[...set].map(i=>'<div class="item"><span class="tag '+RISK[A[i].severity]+'">'+RISK[A[i].severity]+'</span> '+escapeText(types[A[i].issue_type]+': '+A[i].drugs_involved.replaceAll(';',' + '))+'<br>Why flagged: '+escapeText(A[i].evidence)+'<br>Patient factor: '+escapeText(f[i].factor)+' · Source: '+escapeText(f[i].source)+'<br>Action: '+escapeText(A[i].suggested_action)+'</div>').join(''):'<br>No finding is linked to this item in the exercise tables. This does not mean it is safe.');
+}
+
+/* ---------- existing controls ---------- */
+let revision=0;
+function loadCase(){revision++;patient=null;$('pidSearch').value='';renderPatient();setMode();const s=samples[$('cases').value];fields.forEach(id=>$(id).value=id==='medication_list'?s.patient[id].split('; ').join('\n'):s.patient[id]);show(s)}
+$('cases').onchange=loadCase;
+/* Bug fix: clearReport() used to set $('cases').selectedIndex=-1, which blanked the top-right dropdown on Clear
+   and on every keystroke. It now clears only the results; the dropdown and the selected patient are left alone. */
+function clearReport(){revision++;for(const id of ['mapping','composition','patientRisk','summary','overall'])$(id).textContent='';$('flow').innerHTML='';$('flowInfo').textContent='Run the review to see the flowchart.';$('result').textContent='Run the review to see updated findings.'}
+$('form').oninput=clearReport;
+$('reset').onclick=()=>{$('medication_list').value='';clearReport();$('medication_list').focus()};   /* medication input + results only */
+async function runReview(){
+ if(offline)return;
+ const n=++revision,p={patient_id:patient?patient.patient_id:'Custom'};fields.forEach(id=>p[id]=$(id).value);
+ if(patient)extras.forEach(k=>p[k]=patient[k]||'');
+ try{const r=await fetch('/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+ if(!r.ok)throw Error();const report=await r.json();if(n===revision)show(report)}
+ catch{if(n===revision)$('result').textContent='Check your entries (250 characters per line) and confirm the local app is running.'}
+}
+$('form').onsubmit=event=>{event.preventDefault();runReview()};
+setMode();loadCase();
+</script></html>
